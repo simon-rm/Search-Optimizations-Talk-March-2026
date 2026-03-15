@@ -29,11 +29,16 @@ class Place < ApplicationRecord
   end
 
   # TEXT SEARCH
-  scope :text_search, ->(text) do
+  scope :old_text_search, ->(text) do
     scope = all
     text.split.each do |word|
       scope = scope.where("name ILIKE ?", "%#{word}%")
     end
     scope
+  end
+
+  scope :text_search, ->(text) do
+    search_expression = text.split.map { |word| "#{word}:*" }.join(" & ")
+    where("to_tsvector('simple', name) @@ to_tsquery('simple', ?)", search_expression)
   end
 end
