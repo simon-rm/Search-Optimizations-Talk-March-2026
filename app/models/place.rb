@@ -1,18 +1,34 @@
 class Place < ApplicationRecord
   # LOCATION SEARCH
 
-  scope :with_distance_to, ->(lat, lng) do
+  scope :old_with_distance_to, ->(lat, lng) do
     lat, lng = Float(lat), Float(lng) rescue return none
 
     select("*, calculate_distance(lat, lng, #{lat}, #{lng}) AS distance")
   end
 
+  scope :old_order_by_closeness_to, ->(lat, lng) do
+    old_with_distance_to(lat, lng).order(:distance)
+  end
+
+  # scope :with_distance_to, ->(lat, lng) do
+  #  lat, lng = Float(lat), Float(lng) rescue return none
+  #
+  #  select <<~SQL 
+  #    *, ST_Distance(ST_Point(lng, lat, 4326)::geography, 
+  #                   ST_Point(#{lng}, #{lat}, 4326)::geography) AS distance
+  #  SQL
+  # end
+
   scope :order_by_closeness_to, ->(lat, lng) do
-    with_distance_to(lat, lng).order(:distance)
+    lat, lng = Float(lat), Float(lng) rescue return none
+
+    order(Arel.sql(<<~SQL)) 
+      ST_Point(lng, lat, 4326)::geography <-> ST_Point(#{lng}, #{lat}, 4326)::geography
+    SQL
   end
 
   # TEXT SEARCH
-  
   scope :text_search, ->(text) do
     scope = all
     text.split.each do |word|
