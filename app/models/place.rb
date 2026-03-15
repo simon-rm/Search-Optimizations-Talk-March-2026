@@ -41,4 +41,18 @@ class Place < ApplicationRecord
     search_expression = text.split.map { |word| "#{word}:*" }.join(" & ")
     where("to_tsvector('simple', name) @@ to_tsquery('simple', ?)", search_expression)
   end
+
+  # COMBINED SEARCH
+
+  scope :search, ->(text, lat, lng) do
+    text_matches_threshold = 5000
+
+    low_number_of_matches = text_search(text).limit(text_matches_threshold).count < text_matches_threshold
+
+    if low_number_of_matches
+      where(id: text_search(text).limit(text_matches_threshold)).order_by_closeness_to(lat, lng)
+    else
+      text_search(text).order_by_closeness_to(lat, lng)
+    end
+  end
 end
